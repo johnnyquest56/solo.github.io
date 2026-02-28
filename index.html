@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nifty & BankNifty Live Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090d;
+    --surface: #0f1117;
+    --surface2: #161820;
+    --border: #1e2130;
+    --accent-green: #00e5a0;
+    --accent-red: #ff3d5a;
+    --accent-yellow: #f5c518;
+    --accent-blue: #4a9eff;
+    --text: #e8eaf0;
+    --text-muted: #5a5f7a;
+    --text-dim: #8b90a8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    padding: 32px 0 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  .logo h1 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span {
+    color: var(--accent-green);
+  }
+
+  .last-updated {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+  }
+
+  .last-updated .dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: var(--accent-green);
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* INDEX CARDS */
+  .index-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    padding: 24px 0;
+  }
+
+  .index-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .index-card:hover {
+    border-color: var(--accent-blue);
+    transform: translateY(-2px);
+  }
+
+  .index-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+  }
+
+  .index-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .index-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -1px;
+  }
+
+  .index-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  /* SUMMARY PILLS */
+  .summary-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+
+  .pill-green {
+    background: rgba(0,229,160,0.08);
+    border-color: rgba(0,229,160,0.25);
+    color: var(--accent-green);
+  }
+
+  .pill-red {
+    background: rgba(255,61,90,0.08);
+    border-color: rgba(255,61,90,0.25);
+    color: var(--accent-red);
+  }
+
+  .pill-gray {
+    background: rgba(139,144,168,0.08);
+    border-color: rgba(139,144,168,0.2);
+    color: var(--text-dim);
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    width: fit-content;
+    margin-bottom: 20px;
+  }
+
+  .tab {
+    padding: 8px 20px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-muted);
+    border: none;
+    background: transparent;
+  }
+
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .table-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .search-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-box:focus {
+    border-color: var(--accent-blue);
+  }
+
+  .search-box::placeholder {
+    color: var(--text-muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    background: var(--surface2);
+    padding: 11px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  thead th:nth-child(n+4) {
+    text-align: right;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover {
+    background: rgba(255,255,255,0.025);
+  }
+
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  td {
+    padding: 13px 16px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  td:nth-child(n+4) {
+    text-align: right;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+  }
+
+  .rank {
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    width: 40px;
+  }
+
+  .company-name {
+    font-weight: 600;
+    font-size: 13px;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ticker {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent-blue);
+    background: rgba(74,158,255,0.08);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  .weight {
+    color: var(--accent-yellow);
+  }
+
+  .price {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .change-positive {
+    color: var(--accent-green);
+  }
+
+  .change-negative {
+    color: var(--accent-red);
+  }
+
+  .change-neutral {
+    color: var(--text-muted);
+  }
+
+  .signal {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.3px;
+  }
+
+  .signal-up {
+    background: rgba(0,229,160,0.1);
+    color: var(--accent-green);
+    border: 1px solid rgba(0,229,160,0.2);
+  }
+
+  .signal-down {
+    background: rgba(255,61,90,0.1);
+    color: var(--accent-red);
+    border: 1px solid rgba(255,61,90,0.2);
+  }
+
+  .high-52w {
+    color: var(--text-dim);
+  }
+
+  /* BAR CHART */
+  .bar-section {
+    padding: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .bar-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .bar-track {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 100px;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid var(--border);
+  }
+
+  .bar-fill-green {
+    background: linear-gradient(90deg, var(--accent-green), #00b37a);
+    transition: width 1s ease;
+  }
+
+  .bar-fill-red {
+    background: linear-gradient(90deg, #ff3d5a, #c4133a);
+    transition: width 1s ease;
+  }
+
+  .bar-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 24px 0;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* HIDDEN */
+  .hidden { display: none; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .index-value { font-size: 24px; }
+    .search-box { width: 150px; }
+    td:nth-child(7), td:nth-child(8) { display: none; }
+    th:nth-child(7), th:nth-child(8) { display: none; }
+  }
+
+  /* FADE IN */
+  .fade-in {
+    animation: fadeIn 0.5s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeIn {
+    to { opacity: 1; }
+  }
+
+  tbody tr {
+    animation: fadeIn 0.3s ease forwards;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">📈</div>
+        <h1>Nifty & <span>BankNifty</span> Tracker</h1>
+      </div>
+      <div class="last-updated">
+        <span class="dot"></span>
+        Last Updated: 26-Feb-2026 20:04 IST
+      </div>
+    </div>
+  </header>
+
+  <!-- INDEX CARDS -->
+  <div class="index-row">
+    <div class="index-card">
+      <div class="index-label">🇮🇳 NIFTY 50 (Live)</div>
+      <div class="index-value">25,368.75</div>
+      <div class="index-sub">NSE Large Cap Index · 50 Constituents</div>
+    </div>
+    <div class="index-card">
+      <div class="index-label">🏦 NIFTY BANK (Live)</div>
+      <div class="index-value">60,916.65</div>
+      <div class="index-sub">Banking Sector Index · 14 Constituents</div>
+    </div>
+    <div class="index-card">
+      <div class="index-label">📊 Market Breadth (Nifty 50)</div>
+      <div class="index-value" style="color: var(--accent-red)">41 <span style="font-size:16px; color: var(--text-muted)">/ 50</span></div>
+      <div class="index-sub" style="color:var(--accent-red)">Declining today · 8 Advances · 0 Unchanged</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('nifty50')">📈 Nifty 50</button>
+    <button class="tab" onclick="switchTab('banknifty')">🏦 BankNifty</button>
+  </div>
+
+  <!-- NIFTY 50 TABLE -->
+  <div id="nifty50" class="table-section">
+    <div class="summary-row">
+      <span class="pill pill-green">✅ 8 Advances · Wt: 16.89%</span>
+      <span class="pill pill-red">🔴 41 Declines · Wt: 74.15%</span>
+      <span class="pill pill-gray">⬜ 0 Unchanged</span>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-header">
+        <span class="table-title">Nifty 50 — All Constituents</span>
+        <input class="search-box" id="search-nifty" placeholder="🔍  Search company..." oninput="filterTable('nifty-tbody', this.value)">
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Company</th>
+            <th>Ticker</th>
+            <th>Wt %</th>
+            <th>Prev Close</th>
+            <th>Live Price</th>
+            <th>Change ₹</th>
+            <th>Change %</th>
+            <th>52W High</th>
+            <th>Signal</th>
+          </tr>
+        </thead>
+        <tbody id="nifty-tbody">
+          <!-- Rows injected by JS -->
+        </tbody>
+      </table>
+      <div class="bar-section">
+        <div class="bar-title">Market Breadth — Advance / Decline Distribution</div>
+        <div class="bar-track">
+          <div class="bar-fill-green" style="width:16.89%"></div>
+          <div class="bar-fill-red" style="width:74.15%"></div>
+        </div>
+        <div class="bar-labels">
+          <span style="color:var(--accent-green)">▲ 16.89% Advancing</span>
+          <span style="color:var(--accent-red)">▼ 74.15% Declining</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANKNIFTY TABLE -->
+  <div id="banknifty" class="table-section hidden">
+    <div class="summary-row">
+      <span class="pill pill-green">✅ 2 Advances · Wt: 4.06%</span>
+      <span class="pill pill-red">🔴 12 Declines · Wt: 95.94%</span>
+      <span class="pill pill-gray">⬜ 0 Unchanged</span>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-header">
+        <span class="table-title">BankNifty — All 14 Constituents</span>
+        <input class="search-box" id="search-bank" placeholder="🔍  Search company..." oninput="filterTable('bank-tbody', this.value)">
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Company</th>
+            <th>Ticker</th>
+            <th>Wt %</th>
+            <th>Prev Close</th>
+            <th>Live Price</th>
+            <th>Change ₹</th>
+            <th>Change %</th>
+            <th>52W High</th>
+            <th>Signal</th>
+          </tr>
+        </thead>
+        <tbody id="bank-tbody">
+        </tbody>
+      </table>
+      <div class="bar-section">
+        <div class="bar-title">Market Breadth — Advance / Decline Distribution</div>
+        <div class="bar-track">
+          <div class="bar-fill-green" style="width:4.06%"></div>
+          <div class="bar-fill-red" style="width:95.94%"></div>
+        </div>
+        <div class="bar-labels">
+          <span style="color:var(--accent-green)">▲ 4.06% Advancing</span>
+          <span style="color:var(--accent-red)">▼ 95.94% Declining</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    ⚡ Nifty & BankNifty Pre-Market Tracker · Data as of 26-Feb-2026 · Hosted on GitHub Pages
+  </footer>
+</div>
+
+<script>
+const nifty50Data = [
+  [1,"RELIANCE INDUSTRIES LTD","NSE:RELIANCE",8.97,1406.8,1393.4,-13.4,-0.9525,1611.8,"decline"],
+  [2,"HDFC BANK LTD","NSE:HDFCBANK",7.65,898.6,893.15,-5.45,-0.6065,1020.5,"decline"],
+  [3,"ICICI BANK LTD","NSE:ICICIBANK",6.72,1404.9,1398.5,-6.4,-0.4555,1500,"decline"],
+  [4,"INFOSYS LTD","NSE:INFY",5.43,1289.1,1312,22.9,1.7764,1775.85,"advance"],
+  [5,"TATA CONSULTANCY SERVICES LTD","NSE:TCS",4.28,2647.7,2660,12.3,0.4646,3710,"advance"],
+  [6,"BHARTI AIRTEL LTD","NSE:BHARTIARTL",3.52,1929.6,1910.3,-19.3,-1.0002,2174.5,"decline"],
+  [7,"KOTAK MAHINDRA BANK LTD","NSE:KOTAKBANK",2.85,424.55,421.4,-3.15,-0.742,460.38,"decline"],
+  [8,"LARSEN & TOUBRO LTD","NSE:LT",2.82,4286.5,4267.6,-18.9,-0.4409,4440,"decline"],
+  [9,"ITC LTD","NSE:ITC",2.53,318.3,315.6,-2.7,-0.8483,444.2,"decline"],
+  [10,"AXIS BANK LTD","NSE:AXISBANK",2.34,1395.5,1389.7,-5.8,-0.4156,1418.3,"decline"],
+  [11,"STATE BANK OF INDIA","NSE:SBIN",2.28,1209.5,1209.4,-0.1,-0.0083,1234.7,"decline"],
+  [12,"HCL TECHNOLOGIES LTD","NSE:HCLTECH",2.15,1373.5,1387.3,13.8,1.0047,1780.1,"advance"],
+  [13,"BAJAJ FINANCE LTD","NSE:BAJFINANCE",1.98,1012.95,1011,-1.95,-0.1925,1102.5,"decline"],
+  [14,"HINDUSTAN UNILEVER LTD","NSE:HINDUNILVR",1.87,2383.3,2355.2,-28.1,-1.179,2715.44,"decline"],
+  [15,"MARUTI SUZUKI INDIA LTD","NSE:MARUTI",1.76,15213,14993,-220,-1.4461,17370,"decline"],
+  [16,"SUN PHARMACEUTICAL IND LTD","NSE:SUNPHARMA",1.74,1785.7,1782,-3.7,-0.2072,1851.2,"decline"],
+  [17,"TITAN COMPANY LTD","NSE:TITAN",1.63,4342.6,4319.4,-23.2,-0.5342,4378.4,"decline"],
+  [18,"WIPRO LTD","NSE:WIPRO",1.52,201.08,202.05,0.97,0.4824,295.8,"advance"],
+  [19,"TATA MOTORS LTD","NSE:TMPV",1.48,391.55,391.15,-0.4,-0.1022,419,"decline"],
+  [20,"ULTRA TECH CEMENT LTD","NSE:ULTRACEMCO",1.45,12937,12805,-132,-1.0203,13110,"decline"],
+  [21,"NTPC LTD","NSE:NTPC",1.38,381.9,381.05,-0.85,-0.2226,388.55,"decline"],
+  [22,"POWER GRID CORP OF INDIA LTD","NSE:POWERGRID",1.31,303.25,302.7,-0.55,-0.1814,322,"decline"],
+  [23,"BAJAJ FINSERV LTD","NSE:BAJAJFINSV",1.28,2041.3,2027.9,-13.4,-0.6564,2195,"decline"],
+  [24,"ASIAN PAINTS LTD","NSE:ASIANPAINT",1.22,2394.9,2373.3,-21.6,-0.9019,2985.7,"decline"],
+  [25,"TECH MAHINDRA LTD","NSE:TECHM",1.19,1361.8,1379,17.2,1.263,1854,"advance"],
+  [26,"MAHINDRA & MAHINDRA LTD","NSE:M&M",1.17,3484.6,3449.2,-35.4,-1.0159,3839.9,"decline"],
+  [27,"NESTLE INDIA LTD","NSE:NESTLEIND",1.09,1318,1300.8,-17.2,-1.305,1340.4,"decline"],
+  [28,"TATA STEEL LTD","NSE:TATASTEEL",1.07,215.52,215.45,-0.07,-0.0325,216.45,"decline"],
+  [29,"ADANI PORTS & SEZ LTD","NSE:ADANIPORTS",1.05,1550.6,1536.9,-13.7,-0.8835,1584,"decline"],
+  [30,"CIPLA LTD","NSE:CIPLA",1.02,1358.1,1345.9,-12.2,-0.8983,1673,"decline"],
+  [31,"INDUSIND BANK LTD","NSE:INDUSINDBK",0.98,964.6,964.65,0.05,0.0052,1063.3,"advance"],
+  [32,"GRASIM INDUSTRIES LTD","NSE:GRASIM",0.95,2863.5,2843.3,-20.2,-0.7054,2979,"decline"],
+  [33,"HINDALCO INDUSTRIES LTD","NSE:HINDALCO",0.92,941.3,937.6,-3.7,-0.3931,1029.8,"decline"],
+  [34,"EICHER MOTORS LTD","NSE:EICHERMOT",0.89,8190,8128,-62,-0.757,8230,"decline"],
+  [35,"TATA CONSUMER PRODUCTS LTD","NSE:TATACONSUM",0.86,1159.5,1149.6,-9.9,-0.8538,1220.9,"decline"],
+  [36,"COAL INDIA LTD","NSE:COALINDIA",0.84,433.5,429.3,-4.2,-0.9689,461.55,"decline"],
+  [37,"DR REDDYS LABORATORIES LTD","NSE:DRREDDY",0.82,1319.3,1305,-14.3,-1.0839,1379.7,"decline"],
+  [38,"DIVIS LABORATORIES LTD","NSE:DIVISLAB",0.79,6474,6442,-32,-0.4943,7071.5,"decline"],
+  [39,"HERO MOTOCORP LTD","NSE:HEROMOTOCO",0.76,5787,5785,-2,-0.0346,6388.5,"decline"],
+  [40,"SHRIRAM FINANCE LTD","NSE:SHRIRAMFIN",0.74,1104.6,1089.5,-15.1,-1.367,1108,"decline"],
+  [41,"JSPL / JSW STEEL LTD","NSE:JSWSTEEL",0.72,1280.6,1272.4,-8.2,-0.6403,1284.7,"decline"],
+  [42,"BRITANNIA INDUSTRIES LTD","NSE:BRITANNIA",0.70,6137,6076.5,-60.5,-0.9858,6336,"decline"],
+  [43,"BPCL LTD","NSE:BPCL",0.68,386,386.5,0.5,0.1295,391.65,"advance"],
+  [44,"APOLLO HOSPITALS ENT LTD","NSE:APOLLOHOSP",0.66,7775,7796.5,21.5,0.2765,8099.5,"advance"],
+  [45,"OIL & NATURAL GAS CORP LTD","NSE:ONGC",0.64,280.1,277.6,-2.5,-0.8925,281.05,"decline"],
+  [46,"SBI LIFE INSURANCE CO LTD","NSE:SBILIFE",0.62,2082.8,2066.6,-16.2,-0.7778,2132,"decline"],
+  [47,"HDFC LIFE INSURANCE CO LTD","NSE:HDFCLIFE",0.60,734,729.95,-4.05,-0.5518,820.75,"decline"],
+  [48,"BAJAJ AUTO LTD","NSE:BAJAJ-AUTO",0.58,10110,10063,-47,-0.4649,10187,"decline"],
+  [49,"LTI MINDTREE LTD","NSE:LTIM",0.56,null,null,null,null,null,"neutral"],
+  [50,"ADANI ENTERPRISES LTD","NSE:ADANIENT",0.54,2216.4,2208.4,-8,-0.3609,2612.76,"decline"],
+];
+
+const bankNiftyData = [
+  [1,"HDFC BANK LTD","NSE:HDFCBANK",27.87,898.6,893.15,-5.45,-0.6065,1020.5,"decline"],
+  [2,"STATE BANK OF INDIA","NSE:SBIN",19.05,1209.5,1209.4,-0.1,-0.0083,1234.7,"decline"],
+  [3,"ICICI BANK LTD","NSE:ICICIBANK",19.00,1404.9,1398.5,-6.4,-0.4555,1500,"decline"],
+  [4,"KOTAK MAHINDRA BANK LTD","NSE:KOTAKBANK",7.97,424.55,421.4,-3.15,-0.742,460.38,"decline"],
+  [5,"AXIS BANK LTD","NSE:AXISBANK",7.96,1395.5,1389.7,-5.8,-0.4156,1418.3,"decline"],
+  [6,"BANK OF BARODA","NSE:BANKBARODA",3.07,324.45,323.55,-0.9,-0.2774,325.5,"decline"],
+  [7,"CANARA BANK","NSE:CANBK",2.78,158.88,158,-0.88,-0.5539,162.89,"decline"],
+  [8,"PUNJAB NATIONAL BANK","NSE:PNB",2.78,130.48,130.2,-0.28,-0.2146,135.15,"decline"],
+  [9,"UNION BANK OF INDIA","NSE:UNIONBANK",2.70,201.54,201.95,0.41,0.2034,203.2,"advance"],
+  [10,"AU SMALL FINANCE BANK LTD","NSE:AUBANK",1.40,972.7,964.65,-8.05,-0.8276,1039.2,"decline"],
+  [11,"IDFC FIRST BANK LTD","NSE:IDFCFIRSTB",1.39,72.81,72.48,-0.33,-0.4532,87,"decline"],
+  [12,"INDUSIND BANK LTD","NSE:INDUSINDBK",1.36,964.6,964.65,0.05,0.0052,1063.3,"advance"],
+  [13,"THE FEDERAL BANK LTD","NSE:FEDERALBNK",1.36,299.5,299.4,-0.1,-0.0334,301.7,"decline"],
+  [14,"YES BANK LTD","NSE:YESBANK",1.31,21.04,20.84,-0.2,-0.9506,24.3,"decline"],
+];
+
+function fmt(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return n.toLocaleString('en-IN');
+}
+
+function fmtPct(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+}
+
+function buildRow(d) {
+  const isAdv = d[9] === 'advance';
+  const isDec = d[9] === 'decline';
+  const chgClass = isAdv ? 'change-positive' : isDec ? 'change-negative' : 'change-neutral';
+  const signalHtml = isAdv
+    ? '<span class="signal signal-up">▲ Advance</span>'
+    : isDec
+    ? '<span class="signal signal-down">▼ Decline</span>'
+    : '<span class="signal" style="color:var(--text-muted)">— Neutral</span>';
+
+  return `<tr data-name="${d[1].toLowerCase()}">
+    <td class="rank">${d[0]}</td>
+    <td class="company-name">${d[1]}</td>
+    <td><span class="ticker">${d[2]}</span></td>
+    <td class="weight">${d[3].toFixed(2)}%</td>
+    <td class="price">₹${fmt(d[4])}</td>
+    <td class="price">₹${fmt(d[5])}</td>
+    <td class="${chgClass}">${d[6] !== null ? (d[6] > 0 ? '+' : '') + fmt(d[6]) : '—'}</td>
+    <td class="${chgClass}">${fmtPct(d[7])}</td>
+    <td class="high-52w">${d[8] !== null ? '₹'+fmt(d[8]) : '—'}</td>
+    <td>${signalHtml}</td>
+  </tr>`;
+}
+
+function init() {
+  document.getElementById('nifty-tbody').innerHTML = nifty50Data.map(buildRow).join('');
+  document.getElementById('bank-tbody').innerHTML = bankNiftyData.map(buildRow).join('');
+  // stagger rows
+  document.querySelectorAll('tbody tr').forEach((tr, i) => {
+    tr.style.animationDelay = (i * 0.03) + 's';
+  });
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.table-section').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function filterTable(tbodyId, query) {
+  const rows = document.querySelectorAll(`#${tbodyId} tr`);
+  rows.forEach(row => {
+    const name = row.dataset.name || '';
+    row.style.display = name.includes(query.toLowerCase()) ? '' : 'none';
+  });
+}
+
+init();
+</script>
+</body>
+</html>
